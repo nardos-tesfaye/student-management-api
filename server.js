@@ -54,4 +54,53 @@ function validateStudentPayload(req, res, next) {
     year: parsedYear,
   };
   next();
+
+  app.get("/students", (req, res) => {
+    res.status(200).json({ count: students.length, data: students });
+  });
+
+  app.get("/students/:id", parseStudentId, (req, res) => {
+    const student = students.find((s) => s.id === req.studentId);
+    if (!student) {
+      return res
+        .status(404)
+        .json({ error: `Student with ID ${req.studentID} not found.` });
+    }
+    res.status(200).json({ data: student });
+  });
+
+  app.post("/students", validateStudentPayload, (req, res) => {
+    const newStudent = { id: nextId++, ...req.validatedStudent };
+    students.push(newStudent);
+    res.status(201).json({ message: "Student created", data: newStudent });
+  });
+
+  app.put(
+    "/students/:id",
+    parseStudentId,
+    validateStudentPayload,
+    (req, res) => {
+      const index = students.findIndex((s) => s.id === req.studentID);
+      if (index === -1) {
+        return res
+          .status(404)
+          .json({ error: `Student with ID ${req.studentID} not found.` });
+      }
+      students[index] = { id: req.studentID, ...req.validatedStudent };
+      res
+        .status(200)
+        .json({ message: "Student updated", data: students[index] });
+    },
+  );
+
+  app.delete("/students/:id", parseStudentId, (req, res) => {
+    const index = students.findIndex((s) => s.id === req.studentID);
+    if (index === -1) {
+      return res
+        .status(404)
+        .json({ error: `Student with ID ${req.studentID} not found.` });
+    }
+    const [deleted] = students.splice(index, 1);
+    res.status(200).json({ message: "Student deleted", data: deleted });
+  });
 }
