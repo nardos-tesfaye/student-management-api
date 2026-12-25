@@ -11,14 +11,6 @@ let students = [
 ];
 let nextId = 3;
 
-app.get("/", (req, res) => {
-  res.status(200).json({ message: "Student Management API is running" });
-});
-
-app.listen(PORT, () => {
-  console.log(`Server listening on http://localhost:${PORT}`);
-});
-
 function parseStudentId(req, res, next) {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
@@ -26,7 +18,7 @@ function parseStudentId(req, res, next) {
       .status(400)
       .json({ error: "Invalid student ID. Must be a positive integer." });
   }
-  req.studentID = id;
+  req.studentId = id;
   next();
 }
 
@@ -54,53 +46,66 @@ function validateStudentPayload(req, res, next) {
     year: parsedYear,
   };
   next();
-
-  app.get("/students", (req, res) => {
-    res.status(200).json({ count: students.length, data: students });
-  });
-
-  app.get("/students/:id", parseStudentId, (req, res) => {
-    const student = students.find((s) => s.id === req.studentId);
-    if (!student) {
-      return res
-        .status(404)
-        .json({ error: `Student with ID ${req.studentID} not found.` });
-    }
-    res.status(200).json({ data: student });
-  });
-
-  app.post("/students", validateStudentPayload, (req, res) => {
-    const newStudent = { id: nextId++, ...req.validatedStudent };
-    students.push(newStudent);
-    res.status(201).json({ message: "Student created", data: newStudent });
-  });
-
-  app.put(
-    "/students/:id",
-    parseStudentId,
-    validateStudentPayload,
-    (req, res) => {
-      const index = students.findIndex((s) => s.id === req.studentID);
-      if (index === -1) {
-        return res
-          .status(404)
-          .json({ error: `Student with ID ${req.studentID} not found.` });
-      }
-      students[index] = { id: req.studentID, ...req.validatedStudent };
-      res
-        .status(200)
-        .json({ message: "Student updated", data: students[index] });
-    },
-  );
-
-  app.delete("/students/:id", parseStudentId, (req, res) => {
-    const index = students.findIndex((s) => s.id === req.studentID);
-    if (index === -1) {
-      return res
-        .status(404)
-        .json({ error: `Student with ID ${req.studentID} not found.` });
-    }
-    const [deleted] = students.splice(index, 1);
-    res.status(200).json({ message: "Student deleted", data: deleted });
-  });
 }
+
+app.get("/", (req, res) => {
+  res.status(200).json({ message: "Student Management API is running" });
+});
+
+app.get("/students", (req, res) => {
+  res.status(200).json({ count: students.length, data: students });
+});
+
+app.get("/students/:id", parseStudentId, (req, res) => {
+  const student = students.find((s) => s.id === req.studentId);
+  if (!student) {
+    return res
+      .status(404)
+      .json({ error: `Student with ID ${req.studentId} not found.` });
+  }
+  res.status(200).json({ data: student });
+});
+
+app.post("/students", validateStudentPayload, (req, res) => {
+  const newStudent = { id: nextId++, ...req.validatedStudent };
+  students.push(newStudent);
+  res.status(201).json({ message: "Student created", data: newStudent });
+});
+
+app.put("/students/:id", parseStudentId, validateStudentPayload, (req, res) => {
+  const index = students.findIndex((s) => s.id === req.studentId);
+  if (index === -1) {
+    return res
+      .status(404)
+      .json({ error: `Student with ID ${req.studentId} not found.` });
+  }
+  students[index] = { id: req.studentId, ...req.validatedStudent };
+  res.status(200).json({ message: "Student updated", data: students[index] });
+});
+
+app.delete("/students/:id", parseStudentId, (req, res) => {
+  const index = students.findIndex((s) => s.id === req.studentId);
+  if (index === -1) {
+    return res
+      .status(404)
+      .json({ error: `Student with ID ${req.studentId} not found.` });
+  }
+  const [deleted] = students.splice(index, 1);
+  res.status(200).json({ message: "Student deleted", data: deleted });
+});
+
+app.use((err, req, res, next) => {
+  if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
+    return res.status(400).json({ error: "Malformed JSON in request body." });
+  }
+  console.error(err);
+  res.status(500).json({ error: "Internal server error." });
+});
+
+app.use((req, res) => {
+  res.status(404).json({ error: "Route not found." });
+});
+
+app.listen(PORT, () => {
+  console.log(`Server listening on http://localhost:${PORT}`);
+});
