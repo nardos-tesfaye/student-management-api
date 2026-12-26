@@ -17,6 +17,6 @@ A lightweight RESTful API built with **Node.js** and **Express.js** for managing
 
 1. Clone the repository:
    ```bash
-   git clone <YOUR_REPO_URL>
+   git clone https://github.com/nardos-tesfaye/student-management-api
    cd student-management-api
    ```
